@@ -23,10 +23,15 @@ jobs:
         run: python3 -B -m unittest discover -s client -p test_solve.py
       - name: Check that the client starts
         run: python3 -B client/solve.py --help
+      - name: Check that files carry no ticket numbers
+        run: |
+          if git grep -nE '\b(INFRA|PRODUCT)-[0-9]+'; then
+            echo 'Keep internal ticket numbers out of this repository (AGENTS.md).' >&2
+            exit 1
+          fi
 
-  # This repository is public, so it can't use the private shared action in quippy-app/.github
-  # security/. These jobs carry the same two checks inline (INFRA-1813). The Actions logs are
-  # public: the scan prints only where a finding is, never its value.
+  # These checks run inline. The Actions logs are public: the scan prints only where a finding is,
+  # never its value.
   secret-scan:
     name: Secret scan
     runs-on: ubuntu-24.04
@@ -36,7 +41,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The Gitleaks version the shared action pins, checked against its release checksum.
+      # A pinned Gitleaks version, checked against its release checksum.
       - name: Install pinned Gitleaks
         run: |
           set -euo pipefail
